@@ -1,7 +1,7 @@
 /* Convertline - Oberfläche. Farben kommen als CSS-Variablen aus theme.js (hell/dunkel + Akzentfarbe). */
 :root {
   --radius: 10px;
-  --radius-sm: 7px;
+  --radius-sm: 6px;
   --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans", sans-serif;
   --side-w: 300px;
 }
@@ -33,12 +33,12 @@ input, select, textarea { font: inherit; color: inherit; }
 #panel { width: var(--side-w); flex: none; display: flex; flex-direction: column; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); }
 
 /* Leere Liste */
-.empty { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.empty { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); color: var(--muted); }
 .empty b { color: var(--text); font-size: 18px; font-weight: 650; margin-top: 10px; }
 .empty .row-btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
 .empty .fmts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 22px; max-width: 520px; }
 .empty .fmts span { padding: 2px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); font-size: 11px; letter-spacing: .03em; }
-.drop-hint { position: fixed; inset: 8px; z-index: 800; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--text); font-size: 16px; font-weight: 600; pointer-events: none; }
+.drop-hint { position: fixed; inset: 8px; z-index: 800; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: var(--radius); background: var(--accent-soft); color: var(--text); font-size: 16px; font-weight: 600; pointer-events: none; }
 
 /* Zeilen */
 .item { position: relative; display: flex; align-items: center; gap: 11px; padding: 8px 10px; margin-bottom: 6px; overflow: hidden; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
