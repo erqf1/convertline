@@ -1,7 +1,7 @@
 // Convertline - Oberfläche: Liste, Einstellungen rechts, Warteschlange.
 import { h, $, dialog, confirm, toast, showMenu } from './ui.js';
-import { applyTheme, ACCENTS } from './theme.js';
-import { icon, logoSvg } from './icons.js';
+import { applyTheme, ACCENTS, skinOf } from './theme.js';
+import { icon, logoSvg, useGlyphs } from './icons.js';
 import i18n from '../../shared/i18n.js';
 import F from '../../shared/formats.js';
 
@@ -20,6 +20,8 @@ let running = false;
 let stopping = false;
 let nextId = 1;
 let dragDepth = 0;
+let glyphsOn = false;
+let built = false;
 
 const t = (key, vars) => i18n.t(settings.language, key, vars);
 const fmtTarget = (x) => x.toUpperCase();
@@ -46,7 +48,7 @@ function withDefaults(s) {
   for (const k of ['video', 'audio', 'image', 'doc']) out[k] = { ...F.DEFAULTS[k], ...s[k] };
   out.language ||= i18n.LANGS.map(([c]) => c).find((c) => navigator.language.toLowerCase().startsWith(c)) || 'en';
   out.mode ||= 'system';
-  out.look ||= 'standard';
+  out.look ||= 'auto';
   out.accent ||= ACCENTS[0];
   out.parallel ||= 2;
   out.exists ||= 'number';
@@ -58,9 +60,25 @@ function withDefaults(s) {
 function saveSettings() {
   api.setSettings(settings);
 }
+const skin = () => skinOf(settings.look, info.platform);
+/** braucht dieser Stil eine eigene Titelleiste? (Windows 11 / GNOME, nicht unter macOS) */
+const skinChrome = () => ['fluent', 'adwaita'].includes(skin()) && info.platform !== 'darwin';
 function theme() {
   const dark = settings.mode === 'dark' || (settings.mode === 'system' && info.dark);
-  applyTheme(settings.accent, dark, settings.look);
+  const sk = skin();
+  applyTheme(settings.accent, dark, sk);
+  const root = document.documentElement;
+  root.dataset.platform = info.platform;
+  // eigene Titelleiste, die Fensterknöpfe zeichnet das System darüber (Windows 11 / GNOME)
+  root.dataset.chrome = info.chrome && info.chrome.overlay ? 'overlay' : 'native';
+  root.dataset.mica = info.chrome && info.chrome.mica && sk === 'fluent' ? 'on' : 'off';
+  // Windows-Symbole gibt es nur unter Windows
+  const g = sk === 'fluent' && info.platform === 'win32';
+  if (g !== glyphsOn) {
+    glyphsOn = g;
+    useGlyphs(g);
+    if (built) build();
+  }
 }
 
 // ---------------------------------------------------------------- Dateien aufnehmen
@@ -527,7 +545,16 @@ async function openSettings() {
       openSettings();
     }),
     select(t('setMode'), settings.mode, [['system', t('modeSystem')], ['light', t('modeLight')], ['dark', t('modeDark')]], (x) => set('mode', x)),
-    select(t('setLook'), settings.look, [['standard', t('lookStandard')], ['acryl', t('lookAcryl')]], (x) => set('look', x)),
+    select(t('setLook'), settings.look, [['auto', t('lookAuto')], ['fluent', t('lookFluent')], ['adwaita', t('lookAdwaita')], ['standard', t('lookStandard')], ['acryl', t('lookAcryl')]], (x) => {
+      const before = skinChrome();
+      set('look', x);
+      // Farben, Schrift und Symbole wechseln sofort; der Fensterrahmen nach einem Neustart (auf Wunsch gleich)
+      if (skinChrome() !== before && skinChrome() !== !!(info.chrome && info.chrome.overlay)) {
+        confirm(t('setLook'), t('lookRestart'), [{ label: t('later'), value: 'cancel' }, { label: t('restartNow'), value: 'ok', primary: true }]).then((r) => {
+          if (r === 'ok') api.relaunch();
+        });
+      }
+    }),
     h('div', { class: 'opt' }, h('div', { class: 'lbl', text: t('setAccent') }), h('div', { class: 'swatches' }, ACCENTS.map((c) => h('button', { class: `swatch${c === settings.accent ? ' on' : ''}`, style: { background: c }, onclick: (e) => {
       set('accent', c);
       body.querySelectorAll('.swatch').forEach((s) => s.classList.remove('on'));
@@ -553,11 +580,15 @@ async function openSettings() {
 function build() {
   const add = h('button', { id: 'add-files', class: 'btn', onclick: () => pickFiles(false), title: t('addFiles') }, icon('plus', 16));
   const folder = h('button', { class: 'btn', onclick: () => pickFiles(true), title: t('addFolder') }, icon('folder', 16));
+  // mit eigener Titelleiste (Windows 11 / GNOME) ist die Kopfzeile zugleich die Titelleiste: Platz rechts für die Fensterknöpfe
+  const overlay = document.documentElement.dataset.chrome === 'overlay';
+  const logo = overlay ? 16 : 26;
   $('#app').replaceChildren(
-    h('div', { id: 'topbar' }, h('div', { class: 'brand' }, h('span', { html: logoSvg(26), style: { display: 'block', height: '26px' } }), 'Convertline'), h('div', { class: 'spacer' }), add, folder,
-      h('button', { class: 'icon-btn', title: t('settings'), onclick: openSettings }, icon('settings', 18))),
+    h('div', { id: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-logo', html: logoSvg(logo), style: { display: 'block', height: `${logo}px` } }), h('span', { class: 'brand-name', text: 'Convertline' })), h('div', { class: 'spacer' }), add, folder,
+      h('button', { class: 'icon-btn', id: 'settings-btn', title: t('settings'), onclick: openSettings }, icon('settings', 18)), overlay ? h('div', { class: 'tb-caption' }) : ''),
     h('div', { id: 'workspace' }, h('div', { id: 'list' }), h('div', { id: 'panel' })),
     h('div', { id: 'footer' }));
+  built = true;
   renderList();
   renderPanel();
   renderFooter();
@@ -615,6 +646,7 @@ async function main() {
       await api.cancelAll();
     }
     if (o?.update) api.updateReady();
+    else if (o?.relaunch) api.relaunchNow();
     else api.closeNow();
   });
   document.addEventListener('keydown', (e) => {
@@ -625,7 +657,7 @@ async function main() {
   });
   addPaths(await api.initialFiles());
   hwFound = await api.hardware();
-  if (info.selfTest) window.__cl = { items, addPaths, start, stop, settings: () => settings, setKind: (k) => {
+  if (info.selfTest) window.__cl = { items, addPaths, start, stop, info, skin, theme, openSettings, t, settings: () => settings, setKind: (k) => {
     kind = k;
     renderPanel();
   }, isRunning: () => running, refresh: () => {
