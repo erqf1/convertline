@@ -1,0 +1,57 @@
+name: Website-Bilder (Windows 11)
+
+# Nimmt die Bilder für mert.win/convert unter Windows im Stil Windows 11 auf – unsichtbar, mit Beispieldaten – und legt
+# sie als WebP unter website-updates/img-windows/ auf dem Branch ab. Baut und veröffentlicht nichts.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["systemlook"]
+    paths: ["tools/siteshots.js", "src/renderer/**", ".github/workflows/siteshots-windows.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: siteshots-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm run bundle
+      - run: pip install pillow
+      - name: Bilder aufnehmen (unsichtbar)
+        shell: bash
+        env:
+          CONVERTLINE_LOOK: fluent
+          CONVERTLINE_MODE: dark
+        run: |
+          python tools/fetch-ffmpeg.py; npx electron . --siteshots "$RUNNER_TEMP/shots" || true
+      - name: Bilder committen
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/img"
+          python -c "import sys,os; from PIL import Image; s,d=sys.argv[1:]; [Image.open(os.path.join(s,f)).convert(\"RGB\").save(os.path.join(d,f[:-4]+\".webp\"),\"WEBP\",quality=88) for f in os.listdir(s) if f.endswith(\".png\")]" "$RUNNER_TEMP/shots" "$RUNNER_TEMP/img"
+          ls "$RUNNER_TEMP/img" | head -150
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # immer auf den neuesten Stand des Branches setzen (er kann sich während der Aufnahme bewegt haben)
+          for i in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            rm -rf website-updates/img-windows && mkdir -p website-updates/img-windows
+            cp "$RUNNER_TEMP"/img/* website-updates/img-windows/
+            git add -A website-updates/img-windows
+            git diff --cached --quiet || git commit -q -m "Website-Bilder (Windows 11) neu aufgenommen"
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

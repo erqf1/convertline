@@ -256,6 +256,35 @@ module.exports = function selftest(win, dir) {
       await shot('acryl');
       await js('window.__cl.set({ look: "standard", mode: "light" }); window.__cl.refresh()');
       await shot('hell');
+      // ---------------------------------------------------------- Aussehen wie das System (1.1)
+      const plat = process.platform;
+      const wantSkin = { win32: 'fluent', linux: 'adwaita' }[plat] || 'standard';
+      await js('window.__cl.set({ look: "auto", mode: "dark" }); window.__cl.refresh()');
+      await wait(300);
+      check('Aussehen Automatisch: Windows 11 unter Windows, GNOME unter Linux', await js(`window.__cl.skin() === '${wantSkin}' && document.documentElement.dataset.look === '${wantSkin}'`));
+      check('Eigene Titelleiste mit Platz für die Fensterknöpfe', plat === 'darwin' || await js(`document.documentElement.dataset.chrome === 'overlay' && getComputedStyle(document.querySelector('#topbar')).webkitAppRegion === 'drag' && getComputedStyle(document.querySelector('#settings-btn')).webkitAppRegion === 'no-drag' && getComputedStyle(document.querySelector('.tb-caption')).display !== 'none'`));
+      await js('window.__cl.set({ look: "fluent", mode: "light" }); window.__cl.refresh()');
+      await wait(300);
+      check('Windows 11: Segoe UI Variable, Knöpfe Radius 4, Inhalt mit runder Ecke', await js(`/Segoe UI Variable/.test(getComputedStyle(document.body).fontFamily) && getComputedStyle(document.querySelector('#settings-btn')).borderTopLeftRadius === '4px' && getComputedStyle(document.querySelector('#workspace')).borderTopLeftRadius === '8px'`));
+      if (plat === 'win32') check('Windows 11: Symbole aus Segoe Fluent Icons', await js(`!!document.querySelector('#settings-btn .fl') && document.fonts.check('16px "Segoe Fluent Icons"')`));
+      else check('Windows-Symbole nur unter Windows', await js(`!document.querySelector('.fl')`));
+      await shot('look-windows11-hell');
+      await js('window.__cl.set({ look: "adwaita", mode: "dark" }); window.__cl.refresh()');
+      await wait(300);
+      check('GNOME: flache Knöpfe Radius 6', await js(`!document.querySelector('.fl') && getComputedStyle(document.querySelector('#settings-btn')).borderTopLeftRadius === '6px'`));
+      await shot('look-gnome');
+      // jederzeit zurück zum alten Design (Klassisch), mit Angebot zum Neustart für den Fensterrahmen
+      await js('void window.__cl.openSettings()');
+      await wait(500);
+      await js(`(() => { const sel = [...document.querySelectorAll('.dialog select')].find((x) => [...x.options].some((o) => o.value === 'adwaita')); sel.value = 'standard'; sel.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);
+      await wait(500);
+      check('Zurück zum alten Design: Stil Klassisch sofort', await js(`window.__cl.settings().look === 'standard' && document.documentElement.dataset.look === 'standard' && !document.querySelector('.fl')`));
+      check('Zurück zum alten Design: Neustart für den Fensterrahmen wird angeboten', plat === 'darwin' || await js(`[...document.querySelectorAll('.dialog .btn')].some((b) => b.textContent === window.__cl.t('restartNow'))`));
+      check('Neustart ist im Test abgeschaltet', (await js('window.api.relaunch()')) === false);
+      await shot('look-klassisch-neustart');
+      for (let i = 0; i < 3; i++) await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`);
+      await wait(300);
+      await js('window.__cl.set({ look: "auto" }); window.__cl.refresh()');
       check('Keine Fehler in der Konsole', errors.length === 0, errors.slice(0, 3).join(' | '));
     } catch (e) {
       check('Testlauf', false, e && e.stack ? e.stack : String(e));
