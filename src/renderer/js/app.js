@@ -54,6 +54,7 @@ function withDefaults(s) {
   out.exists ||= 'number';
   out.useHw ??= true;
   out.notify ??= true;
+  out.autostart ??= false;
   out.save ||= { mode: 'same', folder: '' };
   return out;
 }
@@ -565,6 +566,8 @@ async function openSettings() {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings.useHw, disabled: !Object.keys(hwFound).length, onchange: (e) => set('useHw', e.target.checked) }), t('setHw')),
     hwHint,
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings.notify, onchange: (e) => set('notify', e.target.checked) }), t('setNotify')),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'autostart', checked: settings.autostart, onchange: (e) => set('autostart', e.target.checked) }), t('setAutostart')),
+    h('p', { class: 'hint', text: t('autostartHint') }),
     h('div', { class: 'about' },
       h('div', { text: `Convertline · ${t('version', { v: info.version })}` }),
       h('div', { text: t('licenseNote') }),

@@ -285,6 +285,34 @@ module.exports = function selftest(win, dir) {
       for (let i = 0; i < 3; i++) await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`);
       await wait(300);
       await js('window.__cl.set({ look: "auto" }); window.__cl.refresh()');
+      // ---------------------------------------------------------- Windows 11: Dialoge deckend (1.2)
+      await js('window.__cl.set({ look: "fluent", mode: "dark" }); window.__cl.refresh(); void window.__cl.openSettings()');
+      await wait(400);
+      check('Windows 11: Einstellungen nicht durchsichtig', await js(`(() => { const c = getComputedStyle(document.querySelector('.dialog')).backgroundColor; return !/rgba\\(.*,\\s*0(\\.\\d+)?\\)$/.test(c) && c !== 'transparent'; })()`), await js(`getComputedStyle(document.querySelector('.dialog')).backgroundColor`));
+      check('Einstellung „Mit dem System starten“ da', await js(`!!document.querySelector('.dialog #autostart')`));
+      await js('document.querySelector(".dialog .btn.primary").click()');
+      await js('window.__cl.set({ look: "auto" }); window.__cl.refresh()');
+      // ---------------------------------------------------------- Mit dem System starten (nur im Testordner)
+      const BG = global.__clBg;
+      check('Mit dem System starten: standardmäßig aus', !!BG && !BG.auto().get() && !BG.tray());
+      await js('window.__cl.set({ autostart: true }); window.api.setSettings(window.__cl.settings())');
+      await wait(200);
+      const asEntry = BG.auto().entry();
+      check('An: Eintrag beim Anmelden startet unsichtbar (--hidden)', BG.auto().get() && /^Exec=.*--hidden$/m.test(asEntry) && /^Name=Convertline$/m.test(asEntry), asEntry.split('\n').find((l) => l.startsWith('Exec=')) || '');
+      check('An: Symbol im Infobereich mit Öffnen und Beenden', !!BG.tray() && BG.menu().filter((m) => m.label).length === 2);
+      const hidesBefore = BG.hides();
+      win.close();
+      await wait(300);
+      check('An: Schließen versteckt nur, Convertline läuft weiter', !win.isDestroyed() && BG.hides() === hidesBefore + 1);
+      const asFile = path.join(IN, 'sofort.txt');
+      fs.writeFileSync(asFile, 'sofort da');
+      const asBefore = await js('window.__cl.items.length');
+      app.emit('second-instance', {}, [process.execPath, '.', asFile], process.cwd());
+      await wait(1500);
+      check('Rechtsklick „Mit Convertline umwandeln“: Datei ist sofort in der Liste', (await js('window.__cl.items.length')) === asBefore + 1 && await js(`window.__cl.items.some((i) => /sofort\\.txt$/.test(i.file))`));
+      await js('window.__cl.set({ autostart: false }); window.api.setSettings(window.__cl.settings())');
+      await wait(200);
+      check('Aus: Eintrag und Symbol wieder weg', !BG.auto().get() && !BG.tray());
       check('Keine Fehler in der Konsole', errors.length === 0, errors.slice(0, 3).join(' | '));
     } catch (e) {
       check('Testlauf', false, e && e.stack ? e.stack : String(e));

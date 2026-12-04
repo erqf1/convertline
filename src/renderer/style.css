@@ -228,7 +228,7 @@ input, select, textarea { font: inherit; color: inherit; }
 :root[data-look="fluent"] .menu-item.hot { background: var(--hover); color: var(--text); }
 :root[data-look="fluent"] .menu-item.hot .menu-key { color: var(--muted); opacity: 1; }
 :root[data-look="fluent"] .overlay { background: rgba(0, 0, 0, .3); }
-:root[data-look="fluent"] .dialog { border-radius: 8px; overflow: hidden; }
+:root[data-look="fluent"] .dialog { border-radius: 8px; overflow: hidden; background: var(--popup); }
 :root[data-look="fluent"] .dialog-title { padding: 24px 24px 8px; font: 600 20px/28px var(--disp-font); }
 :root[data-look="fluent"] .dialog-body { padding: 4px 24px 18px; }
 :root[data-look="fluent"] .dialog-buttons { padding: 24px; background: var(--bg); border-top: 1px solid var(--line); }

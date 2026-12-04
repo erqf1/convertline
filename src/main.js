@@ -2,7 +2,8 @@
 
 // Convertline - Hauptprozess: Fenster, Einstellungen, Dateien finden, Aufträge starten und Updates.
 // Die Warteschlange und alle Menüs und Dialoge leben im Renderer.
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, nativeImage, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeTheme, nativeImage, net } = require('electron');
+const createAutostart = require('./autostart');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -32,6 +33,51 @@ let win = null;
 let settings = {};
 let closingAllowed = false;
 const pendingFiles = [];
+
+// ---------------------------------------------------------------- Mit dem System starten (1.2)
+// An: Start beim Anmelden unsichtbar (--hidden), Symbol im Infobereich. Schließen versteckt Convertline nur –
+// laufende Umwandlungen gehen im Hintergrund weiter, und "Mit Convertline umwandeln" ist sofort da.
+let auto = null;
+let tray = null;
+let trayTemplate = null;
+let quitting = false;   // Beenden über das Symbol oder vom System: Schließen versteckt dann nicht
+let hides = 0;          // für den Selbsttest
+const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
+function reveal() {
+  if (!win || win.isDestroyed()) createWindow();
+  if (selfTest) return;  // Selbsttest bleibt unsichtbar
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+function updateTray() {
+  if (!settings.autostart) {
+    if (tray && tray.destroy) tray.destroy();
+    tray = null;
+    trayTemplate = null;
+    return;
+  }
+  trayTemplate = [
+    { label: t('trayOpen'), click: () => reveal() },
+    { type: 'separator' },
+    { label: t('trayQuit'), click: () => {
+      // wie Schließen ohne Hintergrund: läuft noch etwas, fragt der Renderer nach
+      quitting = true;
+      reveal();
+      if (win) win.close();
+    } },
+  ];
+  if (selfTest) {  // im Test kein echtes Symbol in der Taskleiste
+    tray = tray || { test: true };
+    return;
+  }
+  if (!tray) {
+    tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+    tray.setToolTip('Convertline');
+    tray.on('click', () => reveal());
+  }
+  tray.setContextMenu(Menu.buildFromTemplate(trayTemplate));
+}
 
 const userFile = (name) => path.join(app.getPath('userData'), name);
 const t = (key, vars) => tr(settings.language || 'en', key, vars);
@@ -73,8 +119,7 @@ if (!selfTest && !app.requestSingleInstanceLock()) {
   app.on('second-instance', (_e, argv, cwd) => {
     const list = filesFromArgs(argv, cwd);
     if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
+      reveal();
       if (list.length) win.webContents.send('app:open-files', list);
     }
   });
@@ -151,7 +196,9 @@ function createWindow() {
   if (state.maximized) win.maximize();
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => {
-    if (!selfTest) win.show();
+    // beim Anmelden (--hidden) ohne Dateien: alles geladen, Fenster erst bei Bedarf
+    const quiet = auto && auto.hiddenStart && !filesFromArgs(process.argv, process.cwd()).length && !pendingFiles.length;
+    if (!selfTest && !quiet) win.show();
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
@@ -172,7 +219,15 @@ function createWindow() {
   win.on('unmaximize', remember);
   // Schließen: erst fragt der Renderer nach, wenn noch umgewandelt wird
   win.on('close', (e) => {
-    if (closingAllowed || selfTest) return;
+    if (closingAllowed || (selfTest && !settings.autostart)) return;
+    // Mit dem System starten: nur verstecken, Umwandlungen laufen weiter
+    if (settings.autostart && !quitting) {
+      e.preventDefault();
+      hides++;
+      win.hide();
+      return;
+    }
+    quitting = false;  // bricht man die Nachfrage ab, versteckt Schließen beim nächsten Mal wieder
     e.preventDefault();
     win.webContents.send('app:closing');
   });
@@ -193,9 +248,14 @@ function buildMenu() {
 // ---------------------------------------------------------------- IPC: Einstellungen und App
 ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:set', (_e, next) => {
+  const wasAuto = !!settings.autostart;
   settings = { ...next, window: settings.window, lookSystem: settings.lookSystem };
   writeJson(userFile('settings.json'), settings);
   refreshChrome();
+  if (!!settings.autostart !== wasAuto) {
+    if (auto) auto.set(!!settings.autostart);
+    updateTray();
+  } else if (tray && !selfTest) updateTray();  // Sprache gewechselt: Menü neu beschriften
   return true;
 });
 ipcMain.handle('app:initial-files', () => {
@@ -359,6 +419,7 @@ function setupAutoUpdate() {
       win.webContents.send('app:closing', { update: true });
       ipcMain.once('app:update-ready', () => {
         closingAllowed = true;
+        quitting = true;
         autoUpdater.quitAndInstall();
       });
     } else {
@@ -422,12 +483,18 @@ app.whenReady().then(() => {
   if (selfTest && process.env.CONVERTLINE_LOOK) settings.look = process.env.CONVERTLINE_LOOK;
   if (selfTest && process.env.CONVERTLINE_MODE) settings.mode = process.env.CONVERTLINE_MODE;
   buildMenu();
+  auto = createAutostart(app, { id: APP_ID, name: 'Convertline', testHome: selfTest ? path.join(selfTest, 'autostart') : null });
+  // Eintrag fehlt (z. B. nach Umzug des Programms): neu setzen
+  if (settings.autostart && !auto.get()) auto.set(true);
+  updateTray();
+  if (selfTest) global.__clBg = { auto: () => auto, tray: () => tray, menu: () => trayTemplate, hides: () => hides };
   createWindow();
   setupAutoUpdate();
   if (selfTest) require(path.join(__dirname, '..', 'tools', testArg === '--siteshots' ? 'siteshots.js' : 'selftest.js'))(win, selfTest);
 });
 
 app.on('before-quit', () => {
+  quitting = true;
   convert.cancelAll();
   try {
     writeJson(userFile('settings.json'), settings);
@@ -436,6 +503,4 @@ app.on('before-quit', () => {
   }
 });
 app.on('window-all-closed', () => app.quit());
-app.on('activate', () => {
-  if (!win) createWindow();
-});
+app.on('activate', () => reveal());
