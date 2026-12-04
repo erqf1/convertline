@@ -14,7 +14,8 @@ Website: [mert.win/convert](https://mert.win/convert/)
 - **Documents:** TXT, Markdown, HTML and DOCX to PDF, HTML, text or Markdown. PDF to images or text.
 - **Graphics card:** NVIDIA, AMD, Intel and Apple encoders are tested on your machine and used when they work.
 - **Safe by design:** originals are never changed. Results appear only when they are complete, so a stopped job leaves nothing behind.
-- 12 languages, light and dark mode, optional Acrylic style. Right-click "Convert with Convertline" on Windows.
+- Looks like your system: Windows 11 style on Windows, GNOME style on Linux, with the window buttons in its own title bar. The previous design stays available as "Classic" (Settings → Style), and so does Acrylic.
+- 12 languages, light and dark mode. Right-click "Convert with Convertline" on Windows.
 
 ## Download
 

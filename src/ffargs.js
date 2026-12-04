@@ -2,9 +2,12 @@
 
 // Baut aus Datei, Ziel und Einstellungen die FFmpeg-Aufrufe. Hier wird nichts gestartet.
 // Ergebnis: { steps: [{ args, weight }], hw, sizeLimit }; args enden mit dem Platzhalter OUT für die Zieldatei.
+const os = require('os');
 const { LOSSLESS_AUDIO } = require('./shared/formats');
 
 const OUT = '\0OUT';
+// Muxer je Ziel, für den 1. Durchgang bei Zielgröße
+const MUXER = { mp4: 'mp4', mov: 'mov', mkv: 'matroska', webm: 'webm', avi: 'avi' };
 const TEXT_SUBS = /^(subrip|srt|ass|ssa|mov_text|webvtt|text)$/;
 const CONTAINERS = {
   mp4: { v: /^(h264|hevc|av1|mpeg4)$/, a: /^(aac|mp3|ac3|eac3)$/, subs: 'mov_text', codec: 'h264', audio: 'aac' },
@@ -133,7 +136,9 @@ function planVideo(src, target, o, env, tune = {}) {
     }
     return {
       steps: [
-        { args: [...head(), '-i', src.file, '-map', `0:${v.index}`, ...vf, ...encBase, ...rate, ...x265(1), '-an', '-sn', '-f', 'null', '-'], weight: 0.4 },
+        // 1. Durchgang mit demselben Muxer wie der 2. (ins Nichts geschrieben): sonst zählt FFmpeg die Bilder anders
+        // (MP4/MOV/AVI mit fester Bildrate, -f null ohne), und x264 bricht mit „2nd pass has more frames“ ab
+        { args: [...head(), '-i', src.file, '-map', `0:${v.index}`, ...vf, ...encBase, ...rate, ...x265(1), '-an', '-sn', '-f', MUXER[target] || 'null', MUXER[target] ? os.devNull : '-'], weight: 0.4 },
         { args: [...head(), '-i', src.file, ...map, ...vf, ...encBase, ...rate, ...x265(2), ...tag, ...audio.args, ...opusFix, ...subArgs, ...tail], weight: 0.6 },
       ],
       hw: false,

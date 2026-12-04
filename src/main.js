@@ -4,6 +4,7 @@
 // Die Warteschlange und alle Menüs und Dialoge leben im Renderer.
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, nativeImage, net } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const ff = require('./ffmpeg');
 const convert = require('./convert');
@@ -86,9 +87,47 @@ app.on('open-file', (e, file) => {
   else pendingFiles.push(file);
 });
 
+// ---------------------------------------------------------------- Aussehen wie das System
+// Automatisch: Windows 11 (Fluent) unter Windows, GNOME (libadwaita) unter Linux, sonst das alte Aussehen ("standard")
+function skinOf(look) {
+  if (look === 'fluent' || look === 'adwaita' || look === 'standard' || look === 'acryl') return look;
+  return process.platform === 'win32' ? 'fluent' : process.platform === 'linux' ? 'adwaita' : 'standard';
+}
+// Mica (Hintergrund aus dem Desktop) gibt es ab Windows 11 22H2
+const isWin11 = process.platform === 'win32' && Number((os.release().split('.')[2]) || 0) >= 22621;
+let chrome = { overlay: false, mica: false };
+function themeDark() {
+  return settings.mode === 'dark' || (settings.mode !== 'light' && nativeTheme.shouldUseDarkColors);
+}
+/** Farben der Fensterknöpfe in der eigenen Titelleiste (Window Controls Overlay) */
+function overlayColors(dark) {
+  if (skinOf(settings.look) === 'adwaita') return { color: dark ? '#2e2e32' : '#ffffff', symbolColor: dark ? '#ffffff' : '#2e3436', height: 47 };
+  // unter Windows durchsichtig (Mica bzw. die Leiste scheint durch), sonst in der Fensterfarbe
+  const color = process.platform === 'win32' ? '#00000000' : dark ? '#202020' : '#f3f3f3';
+  return { color, symbolColor: dark ? '#ffffff' : '#1b1b1b', height: 48 };
+}
+function refreshChrome() {
+  nativeTheme.themeSource = settings.mode === 'light' || settings.mode === 'dark' ? settings.mode : 'system';
+  if (!win || win.isDestroyed() || !chrome.overlay) return;
+  try {
+    win.setTitleBarOverlay(overlayColors(themeDark()));
+  } catch {
+    // ältere Systeme
+  }
+}
+
 function createWindow() {
   const state = settings.window || {};
+  const skin = skinOf(settings.look);
+  // Eigene Titelleiste mit den Fensterknöpfen des Systems für Windows 11 und GNOME (nicht unter macOS)
+  const overlay = (skin === 'fluent' || skin === 'adwaita') && process.platform !== 'darwin';
+  // Tests/Bilder: ohne Mica (ein unsichtbares Fenster sieht den Desktop nicht)
+  const mica = overlay && skin === 'fluent' && isWin11 && !selfTest;
+  chrome = { overlay, mica };
+  refreshChrome();
   win = new BrowserWindow({
+    ...(overlay ? { titleBarStyle: 'hidden', titleBarOverlay: overlayColors(themeDark()) } : {}),
+    ...(mica ? { backgroundMaterial: 'mica' } : {}),
     width: state.width || 1120,
     height: state.height || 720,
     x: state.x,
@@ -97,7 +136,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     title: 'Convertline',
-    backgroundColor: settings.mode === 'light' || (settings.mode !== 'dark' && !nativeTheme.shouldUseDarkColors) ? '#f3f4f7' : '#14161b',
+    backgroundColor: mica ? '#00000000' : settings.mode === 'light' || (settings.mode !== 'dark' && !nativeTheme.shouldUseDarkColors) ? '#f3f4f7' : '#14161b',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -154,8 +193,9 @@ function buildMenu() {
 // ---------------------------------------------------------------- IPC: Einstellungen und App
 ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:set', (_e, next) => {
-  settings = { ...next, window: settings.window };
+  settings = { ...next, window: settings.window, lookSystem: settings.lookSystem };
   writeJson(userFile('settings.json'), settings);
+  refreshChrome();
   return true;
 });
 ipcMain.handle('app:initial-files', () => {
@@ -167,6 +207,7 @@ ipcMain.handle('app:info', async () => ({
   version: app.getVersion(),
   platform: process.platform,
   dark: nativeTheme.shouldUseDarkColors,
+  chrome,
   selfTest: !!selfTest,
   encoders: await ff.encoders(),
 }));
@@ -183,6 +224,21 @@ ipcMain.handle('app:progress', (_e, ratio, title) => {
 });
 nativeTheme.on('updated', () => {
   if (win) win.webContents.send('app:system-theme', nativeTheme.shouldUseDarkColors);
+  refreshChrome();
+});
+// Neustart, damit ein anderer Stil (mit/ohne eigene Titelleiste) ganz gilt: erst wie beim Schließen nachfragen
+ipcMain.handle('app:relaunch', () => {
+  if (selfTest || !win) return false;
+  win.webContents.send('app:closing', { relaunch: true });
+  return true;
+});
+ipcMain.handle('app:relaunch-now', () => {
+  if (selfTest) return false;
+  app.relaunch();
+  closingAllowed = true;
+  convert.cancelAll();
+  if (win) win.close();
+  return true;
 });
 
 // ---------------------------------------------------------------- IPC: Dateien
@@ -357,6 +413,14 @@ ipcMain.on('app:update-ready', () => {});
 // ---------------------------------------------------------------- Start
 app.whenReady().then(() => {
   settings = readJson(userFile('settings.json'), {});
+  // 1.1: wer das alte Standard-Aussehen hatte, bekommt einmalig das zum System passende
+  if (!settings.lookSystem) {
+    if (!settings.look || settings.look === 'standard') settings.look = 'auto';
+    settings.lookSystem = true;
+  }
+  // Tests/Bilder: Aussehen und hell/dunkel vorgeben
+  if (selfTest && process.env.CONVERTLINE_LOOK) settings.look = process.env.CONVERTLINE_LOOK;
+  if (selfTest && process.env.CONVERTLINE_MODE) settings.mode = process.env.CONVERTLINE_MODE;
   buildMenu();
   createWindow();
   setupAutoUpdate();

@@ -154,3 +154,151 @@ input, select, textarea { font: inherit; color: inherit; }
   :root { --side-w: 260px; }
   .summary { display: none; }
 }
+
+/* ================================================================ Aussehen wie das System (1.1, wie Tuneline 1.6)
+   data-chrome="overlay": die Kopfzeile ist die Titelleiste, die Fensterknöpfe zeichnet das System darüber.
+   data-look="fluent": Windows 11 (Mica, Segoe UI Variable, Segoe Fluent Icons). data-look="adwaita": GNOME (libadwaita). */
+:root[data-chrome="overlay"] { --tb-h: 48px; --wco-r: max(0px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))); }
+:root[data-chrome="overlay"][data-look="adwaita"] { --tb-h: 47px; }
+:root[data-chrome="overlay"] #topbar { height: var(--tb-h); padding-right: 0; background: var(--head-bg); -webkit-app-region: drag; }
+#topbar button, #topbar input, #topbar select { -webkit-app-region: no-drag; }
+.overlay, .menu, #toasts, .drop-hint { -webkit-app-region: no-drag; }
+.tb-caption { width: var(--wco-r); align-self: stretch; flex: none; }
+:root[data-chrome="overlay"] .brand { gap: 0; font-size: 12px; font-weight: 400; }
+:root[data-chrome="overlay"] .brand-logo { margin: 0 12px 0 4px; }
+.fl { display: block; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-style: normal; font-weight: 400; line-height: 1; text-align: center; -webkit-font-smoothing: antialiased; }
+.ico:has(.fl) { display: grid; place-items: center; }
+
+/* ---------------------------------------------------------------- Windows 11 */
+:root[data-look="fluent"] { --ui-font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; --disp-font: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius: 8px; --radius-sm: 4px; --side-w: 320px; }
+:root[data-look="fluent"] body { font: 14px/20px var(--ui-font); }
+:root[data-look="fluent"][data-mica="on"] body { background: transparent; }
+:root[data-look="fluent"] ::-webkit-scrollbar-thumb { background: var(--strong); border: 5px solid transparent; background-clip: content-box; border-radius: 6px; }
+:root[data-look="fluent"] ::-webkit-scrollbar-thumb:hover { border-width: 4px; }
+:root[data-look="fluent"] #topbar { border-bottom: 0; }
+:root[data-look="fluent"] .brand-name { font: 12px/16px "Segoe UI Variable Small", "Segoe UI Variable", "Segoe UI", sans-serif; }
+/* Inhalt als eigene Ebene mit runder Ecke oben links (wie in den Windows-Apps) */
+:root[data-look="fluent"] #workspace { background: var(--canvas-bg); border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-top-left-radius: 8px; overflow: hidden; margin-left: 0; }
+:root[data-look="fluent"][data-chrome="overlay"] #workspace { margin-left: 4px; }
+:root[data-look="fluent"] #list { background: transparent; padding: 12px; }
+:root[data-look="fluent"] #panel { background: transparent; border-left: 1px solid var(--line); }
+:root[data-look="fluent"] .icon-btn { width: 36px; height: 32px; border-radius: 4px; color: var(--text); }
+:root[data-look="fluent"] .icon-btn:hover:not(:disabled) { background: var(--hover); }
+:root[data-look="fluent"] .icon-btn:active:not(:disabled) { color: var(--muted); }
+:root[data-look="fluent"] .item { padding: 10px 12px; margin-bottom: 4px; border-radius: 4px; background: var(--card); border-color: var(--line); }
+:root[data-look="fluent"] .thumb { border-radius: 4px; }
+:root[data-look="fluent"] .name { font-weight: 400; }
+:root[data-look="fluent"] .meta { color: var(--muted); }
+:root[data-look="fluent"] .target, :root[data-look="fluent"] .save-to { border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); border-bottom-color: var(--strong); }
+:root[data-look="fluent"] .target:hover:not(:disabled), :root[data-look="fluent"] .save-to:hover { border-color: var(--line); border-bottom-color: var(--strong); background-image: linear-gradient(var(--hover), var(--hover)); }
+:root[data-look="fluent"] .empty { border: 1px dashed var(--strong); border-radius: 8px; }
+:root[data-look="fluent"] .empty b { font: 600 20px/28px var(--disp-font); }
+:root[data-look="fluent"] .empty .fmts span { border-radius: 4px; background: var(--card); }
+:root[data-look="fluent"] .tabs { border-bottom: 1px solid var(--line); padding: 4px 4px 0; }
+:root[data-look="fluent"] .tab { border-radius: 4px 4px 0 0; color: var(--text); font-size: 12px; font-weight: 400; }
+:root[data-look="fluent"] .tab.on { color: var(--text); font-weight: 600; }
+:root[data-look="fluent"] .tab.on::after { left: 50%; right: auto; width: 16px; margin-left: -8px; height: 3px; bottom: 0; }
+:root[data-look="fluent"] .tab.on .ico { color: var(--accent); }
+:root[data-look="fluent"] .sect { padding: 14px 16px 4px; }
+:root[data-look="fluent"] .sect-title { color: var(--text); font: 600 14px/20px var(--ui-font); margin-bottom: 8px; }
+:root[data-look="fluent"] .tile { height: 32px; border-radius: 4px; background: var(--panel2); border-color: var(--line); font-size: 14px; font-weight: 400; }
+:root[data-look="fluent"] .tile:hover { border-color: var(--line); background-image: linear-gradient(var(--hover), var(--hover)); }
+:root[data-look="fluent"] .tile.on { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+:root[data-look="fluent"] .opt > label, :root[data-look="fluent"] .opt > .lbl { color: var(--text); font-size: 14px; }
+:root[data-look="fluent"] .opt select, :root[data-look="fluent"] .opt input[type="number"], :root[data-look="fluent"] .opt input[type="text"] { height: 32px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); border-bottom-color: var(--strong); }
+:root[data-look="fluent"] .opt select:focus, :root[data-look="fluent"] .opt input:focus { background: var(--popup); border-color: var(--line); border-bottom-color: var(--accent); box-shadow: inset 0 -1px 0 var(--accent); }
+:root[data-look="fluent"] .opt option { background: var(--popup); }
+:root[data-look="fluent"] .hint { font-size: 12px; line-height: 16px; }
+:root[data-look="fluent"] .chip { height: 28px; border-radius: 4px; font-size: 12px; background: var(--panel2); }
+:root[data-look="fluent"] .chip.on { background: var(--hover); border-color: var(--accent); color: var(--text); }
+:root[data-look="fluent"] .seg { padding: 2px; border-radius: 4px; background: var(--panel2); border-color: var(--line); }
+:root[data-look="fluent"] .seg button { position: relative; padding: 5px 2px; border-radius: 4px; color: var(--text); font-size: 13px; }
+:root[data-look="fluent"] .seg button.on { background: var(--hover); box-shadow: none; }
+:root[data-look="fluent"] .seg button.on::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--accent); }
+:root[data-look="fluent"] #footer { height: 64px; padding: 0 16px; background: var(--bar-bg); border-top: 1px solid var(--line); }
+:root[data-look="fluent"] .btn { height: 32px; padding: 0 12px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); font-weight: 400; box-shadow: 0 1px 0 var(--line); }
+:root[data-look="fluent"] .btn:hover:not(:disabled) { border-color: var(--line); background-image: linear-gradient(var(--hover), var(--hover)); }
+:root[data-look="fluent"] .btn:active:not(:disabled) { color: var(--muted); }
+:root[data-look="fluent"] .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-text); font-weight: 400; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .16); }
+:root[data-look="fluent"] .btn.primary:hover:not(:disabled) { filter: none; background-image: none; opacity: .9; }
+:root[data-look="fluent"] .btn.go { min-width: 120px; height: 32px; }
+:root[data-look="fluent"] .menu { padding: 4px; border-radius: 8px; font-size: 14px; }
+:root[data-look="fluent"] .menu-item { padding: 6px 12px 6px 8px; border-radius: 4px; }
+:root[data-look="fluent"] .menu-item.hot { background: var(--hover); color: var(--text); }
+:root[data-look="fluent"] .menu-item.hot .menu-key { color: var(--muted); opacity: 1; }
+:root[data-look="fluent"] .overlay { background: rgba(0, 0, 0, .3); }
+:root[data-look="fluent"] .dialog { border-radius: 8px; overflow: hidden; }
+:root[data-look="fluent"] .dialog-title { padding: 24px 24px 8px; font: 600 20px/28px var(--disp-font); }
+:root[data-look="fluent"] .dialog-body { padding: 4px 24px 18px; }
+:root[data-look="fluent"] .dialog-buttons { padding: 24px; background: var(--bg); border-top: 1px solid var(--line); }
+:root[data-look="fluent"] .dialog-buttons .btn { min-width: 120px; }
+:root[data-look="fluent"] .swatch { border-radius: 4px; }
+:root[data-look="fluent"] .toast { border-radius: 8px; background: var(--popup); }
+
+/* ---------------------------------------------------------------- GNOME (libadwaita) */
+:root[data-look="adwaita"] { --ui-font: "Adwaita Sans", "Cantarell", "Inter", "Noto Sans", "Ubuntu", system-ui, sans-serif; --sel: color-mix(in srgb, var(--text) 10%, transparent); --btn: color-mix(in srgb, var(--text) 9%, transparent);
+  --radius: 12px; --radius-sm: 6px; --side-w: 320px; --ring: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+:root[data-look="adwaita"] body { font: 14.5px/1.4 var(--ui-font); }
+:root[data-look="adwaita"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-look="adwaita"] ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 30%, transparent); border: 3px solid transparent; background-clip: content-box; border-radius: 6px; }
+/* Kopfleiste: Hinzufügen links, Titel mittig, Einstellungen rechts */
+:root[data-look="adwaita"] #topbar { position: relative; height: 47px; padding-left: 6px; gap: 4px; background: var(--head-bg); }
+:root[data-look="adwaita"] #topbar .brand { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); font-size: 15px; font-weight: 700; pointer-events: none; }
+:root[data-look="adwaita"] #topbar .brand-logo { display: none !important; }
+:root[data-look="adwaita"] #topbar .spacer { order: 1; }
+:root[data-look="adwaita"] #settings-btn, :root[data-look="adwaita"] .tb-caption { order: 2; }
+:root[data-look="adwaita"] #topbar .btn { width: 34px; padding: 0; }
+:root[data-look="adwaita"] #list { background: var(--canvas-bg); padding: 12px 16px; }
+:root[data-look="adwaita"] #panel { background: var(--side-bg); border-left: 1px solid var(--line); }
+:root[data-look="adwaita"] .icon-btn { width: 34px; height: 34px; border-radius: 6px; color: var(--text); }
+:root[data-look="adwaita"] .icon-btn:hover:not(:disabled) { background: var(--hover); }
+/* Liste als Karte mit Trennlinien (boxed list) */
+:root[data-look="adwaita"] .item { margin: 0; padding: 10px 14px; border: 0; border-radius: 0; background: var(--card); box-shadow: inset 0 -1px 0 var(--line); }
+:root[data-look="adwaita"] .item:first-of-type { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+:root[data-look="adwaita"] .item:last-of-type { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; box-shadow: none; }
+:root[data-look="adwaita"] .thumb { border-radius: 6px; }
+:root[data-look="adwaita"] .name { font-weight: 600; }
+:root[data-look="adwaita"] .target, :root[data-look="adwaita"] .save-to { border: 0; border-radius: 6px; background: var(--btn); font-weight: 700; }
+:root[data-look="adwaita"] .target:hover:not(:disabled), :root[data-look="adwaita"] .save-to:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+:root[data-look="adwaita"] .empty { border: 0; border-radius: 12px; }
+:root[data-look="adwaita"] .empty b { font-size: 20px; font-weight: 800; }
+:root[data-look="adwaita"] .empty .fmts span { border: 0; border-radius: 6px; background: var(--btn); }
+:root[data-look="adwaita"] .tabs { gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); }
+:root[data-look="adwaita"] .tab { border-radius: 6px; color: var(--text); font-size: 12px; font-weight: 700; }
+:root[data-look="adwaita"] .tab:hover { background: var(--hover); }
+:root[data-look="adwaita"] .tab.on { background: var(--sel); color: var(--text); }
+:root[data-look="adwaita"] .tab.on::after { display: none; }
+:root[data-look="adwaita"] .sect { padding: 14px 14px 4px; }
+:root[data-look="adwaita"] .sect-title { color: var(--text); font-size: 13px; font-weight: 700; }
+:root[data-look="adwaita"] .tile { height: 34px; border: 0; border-radius: 6px; background: var(--btn); font-weight: 700; }
+:root[data-look="adwaita"] .tile:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+:root[data-look="adwaita"] .tile.on { background: var(--accent); color: var(--accent-text); }
+:root[data-look="adwaita"] .opt > label, :root[data-look="adwaita"] .opt > .lbl { color: var(--text); font-size: 13px; }
+:root[data-look="adwaita"] .opt select, :root[data-look="adwaita"] .opt input[type="number"], :root[data-look="adwaita"] .opt input[type="text"] { height: 34px; border: 0; border-radius: 6px; background: var(--btn); }
+:root[data-look="adwaita"] .opt select:focus, :root[data-look="adwaita"] .opt input:focus { box-shadow: var(--ring); }
+:root[data-look="adwaita"] .opt option { background: var(--popup); }
+:root[data-look="adwaita"] .chip { height: 28px; border: 0; border-radius: 6px; background: var(--btn); font-weight: 700; }
+:root[data-look="adwaita"] .chip.on { background: var(--accent); color: var(--accent-text); }
+:root[data-look="adwaita"] .seg { padding: 0; gap: 0; border: 0; border-radius: 6px; background: var(--btn); overflow: hidden; }
+:root[data-look="adwaita"] .seg button { padding: 6px 2px; border-radius: 0; color: var(--text); font-weight: 700; font-size: 13px; }
+:root[data-look="adwaita"] .seg button.on { background: color-mix(in srgb, var(--text) 16%, transparent); box-shadow: none; }
+:root[data-look="adwaita"] #footer { height: 60px; background: var(--bar-bg); border-top: 1px solid var(--line); }
+:root[data-look="adwaita"] .btn { height: 34px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--btn); font-weight: 700; }
+:root[data-look="adwaita"] .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 14%, transparent); }
+:root[data-look="adwaita"] .btn.primary { background: var(--accent); color: var(--accent-text); }
+:root[data-look="adwaita"] .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+:root[data-look="adwaita"] .btn:focus-visible, :root[data-look="adwaita"] .icon-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+:root[data-look="adwaita"] .btn.go { height: 38px; padding: 0 22px; border-radius: 999px; }
+:root[data-look="adwaita"] .empty .row-btns .btn { height: 38px; padding: 0 22px; border-radius: 999px; }
+:root[data-look="adwaita"] .menu { padding: 6px; border: 0; border-radius: 12px; box-shadow: var(--shadow); background: var(--popup); font-size: 14.5px; }
+:root[data-look="adwaita"] .menu-item { padding: 7px 12px 7px 8px; border-radius: 6px; }
+:root[data-look="adwaita"] .menu-item.hot { background: var(--hover); color: var(--text); }
+:root[data-look="adwaita"] .menu-item.hot .menu-key { color: var(--muted); opacity: 1; }
+:root[data-look="adwaita"] .overlay { background: rgba(0, 0, 0, .35); }
+:root[data-look="adwaita"] .dialog { border: 0; border-radius: 14px; background: var(--popup); }
+:root[data-look="adwaita"] .dialog-title { padding: 22px 24px 6px; text-align: center; font-size: 18px; font-weight: 800; }
+:root[data-look="adwaita"] .dialog-buttons { padding: 14px 24px 24px; }
+:root[data-look="adwaita"] .dialog-buttons .btn { flex: 1 1 0; height: 38px; border-radius: 999px; }
+:root[data-look="adwaita"] .swatch { border-radius: 50%; }
+:root[data-look="adwaita"] .toast { border: 0; border-radius: 999px; padding: 10px 20px; background: var(--popup); }
