@@ -1,7 +1,7 @@
 {
   "name": "convertline",
   "productName": "Convertline",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Videos, Musik, Bilder und Dokumente per Drag and Drop stapelweise umwandeln.",
   "main": "src/main.js",
   "private": true,
