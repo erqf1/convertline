@@ -4,6 +4,7 @@ import { applyTheme, ACCENTS, skinOf } from './theme.js';
 import { icon, logoSvg, useGlyphs } from './icons.js';
 import i18n from '../../shared/i18n.js';
 import F from '../../shared/formats.js';
+import { updatesBox, updatesTitle } from '../../shared/updates-ui.js';
 
 const api = window.api;
 const KIND_ICON = { video: 'video', audio: 'audio', image: 'image', doc: 'doc' };
@@ -568,6 +569,7 @@ async function openSettings() {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings.notify, onchange: (e) => set('notify', e.target.checked) }), t('setNotify')),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'autostart', checked: settings.autostart, onchange: (e) => set('autostart', e.target.checked) }), t('setAutostart')),
     h('p', { class: 'hint', text: t('autostartHint') }),
+    h('div', { class: 'opt' }, h('div', { class: 'lbl', text: updatesTitle(settings.language) }), updatesBox(api.updates, settings.language)),
     h('div', { class: 'about' },
       h('div', { text: `Convertline · ${t('version', { v: info.version })}` }),
       h('div', { text: t('licenseNote') }),

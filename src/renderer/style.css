@@ -302,3 +302,7 @@ input, select, textarea { font: inherit; color: inherit; }
 :root[data-look="adwaita"] .dialog-buttons .btn { flex: 1 1 0; height: 38px; border-radius: 999px; }
 :root[data-look="adwaita"] .swatch { border-radius: 50%; }
 :root[data-look="adwaita"] .toast { border: 0; border-radius: 999px; padding: 10px 20px; background: var(--popup); }
+
+/* Einstellungen: Updates */
+.updates { display: flex; flex-direction: column; gap: 8px; }
+.updates > * { margin: 0; }

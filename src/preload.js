@@ -11,6 +11,13 @@ const on = (channel, cb) => {
 };
 
 contextBridge.exposeInMainWorld('api', {
+  updates: {
+    get: () => invoke('updates:get'),
+    check: () => invoke('updates:check'),
+    install: () => invoke('updates:install'),
+    setAuto: (on) => invoke('updates:auto', on),
+    onState: (cb) => on('updates:state', cb),
+  },
   info: () => invoke('app:info'),
   hardware: () => invoke('app:hardware'),
   getSettings: () => invoke('settings:get'),
